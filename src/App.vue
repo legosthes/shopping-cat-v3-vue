@@ -1,4 +1,19 @@
-<script setup></script>
+<script setup>
+// ref 包起來的變數，是被vue監聽的，為了可以響應式
+// 當這個變數有改變時，他會自動去通知有用到這個變數的地方
+import { ref } from 'vue'
+
+// ref實際上是物件，當我要修改裡面的值，要用.value
+const cats = ref([])
+
+fetch('/data.json')
+  .then((resp) => resp.json())
+  .then((data) => {
+    // 如果用let忘記寫value，就不會出現錯誤，但用const沒寫value就會出現錯誤
+    // 所以還是習慣性用const，才可以抓到錯誤
+    cats.value = data.cats
+  })
+</script>
 
 <template>
   <main>
@@ -23,88 +38,15 @@
       <p class="px-6 py-2 bg-yellow-400 rounded-full">請以認養取代購買！</p>
       <div class="grid grid-cols-1 gap-3 my-2 lg:grid-cols-6 sm:grid-cols-3">
         <!-- cat start -->
-        <div class="shadow card bg-base-100">
+        <div v-for="cat in cats" class="shadow card bg-base-100">
           <figure>
-            <img src="/images/cat001.jpg" class="select-none" alt="" />
+            <!-- 要操作的是屬性attributes而不是文字，所以不能直接用兩個大括號 -->
+            <!-- 這裡要用另一個指令叫做v-bind -->
+            <img v-bind:src="`/images/${cat.picture}`" v-bind:alt="cat.name" class="select-none" />
           </figure>
           <div class="card-body">
-            <h5 class="card-title">老大</h5>
-            <p>$20</p>
-            <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
-            </div>
-          </div>
-        </div>
-        <!-- cat end -->
-
-        <!-- cat start -->
-        <div class="shadow card bg-base-100">
-          <figure>
-            <img src="/images/cat002.jpg" class="select-none" alt="" />
-          </figure>
-          <div class="card-body">
-            <h5 class="card-title">貝貝</h5>
-            <p>$15</p>
-            <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
-            </div>
-          </div>
-        </div>
-        <!-- cat end -->
-
-        <!-- cat start -->
-        <div class="shadow card bg-base-100">
-          <figure>
-            <img src="/images/cat003.jpg" class="select-none" alt="" />
-          </figure>
-          <div class="card-body">
-            <h5 class="card-title">老虎</h5>
-            <p>$10</p>
-            <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
-            </div>
-          </div>
-        </div>
-        <!-- cat end -->
-
-        <!-- cat start -->
-        <div class="shadow card bg-base-100">
-          <figure>
-            <img src="/images/cat004.jpg" class="select-none" alt="" />
-          </figure>
-          <div class="card-body">
-            <h5 class="card-title">胖胖</h5>
-            <p>$8.5</p>
-            <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
-            </div>
-          </div>
-        </div>
-        <!-- cat end -->
-
-        <!-- cat start -->
-        <div class="shadow card bg-base-100">
-          <figure>
-            <img src="/images/cat005.jpg" class="select-none" alt="" />
-          </figure>
-          <div class="card-body">
-            <h5 class="card-title">小花</h5>
-            <p>$9.99</p>
-            <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
-            </div>
-          </div>
-        </div>
-        <!-- cat end -->
-
-        <!-- cat start -->
-        <div class="shadow card bg-base-100">
-          <figure>
-            <img src="/images/cat006.jpg" class="select-none" alt="" />
-          </figure>
-          <div class="card-body">
-            <h5 class="card-title">黑臉</h5>
-            <p>$12.5</p>
+            <h5 class="card-title">{{ cat.name }}</h5>
+            <p>${{ cat.price }}</p>
             <div class="justify-end card-actions">
               <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
             </div>
