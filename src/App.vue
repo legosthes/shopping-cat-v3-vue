@@ -5,6 +5,7 @@ import { ref } from 'vue'
 
 // ref實際上是物件，當我要修改裡面的值，要用.value
 const cats = ref([])
+const cart = ref([])
 
 fetch('/data.json')
   .then((resp) => resp.json())
@@ -13,6 +14,31 @@ fetch('/data.json')
     // 所以還是習慣性用const，才可以抓到錯誤
     cats.value = data.cats
   })
+
+const addToCart = function (cat) {
+  const c = cart.value.find((c) => c.id == cat.id)
+  if (c) {
+    c.qty++
+  } else {
+    cart.value.push({
+      qty: 1,
+      ...cat,
+    })
+  }
+}
+
+const removeFromCart = (catIdx) => {
+  cart.value.splice(catIdx, 1)
+}
+
+const calSum = function () {
+  //可以直接reduce那整組object本身，不用再把pricec或qty拿出來
+  return cart.value.reduce((acc, cur) => acc + cur.price * cur.qty, 0)
+}
+
+const clearCart = function () {
+  cart.value = []
+}
 </script>
 
 <template>
@@ -38,17 +64,20 @@ fetch('/data.json')
       <p class="px-6 py-2 bg-yellow-400 rounded-full">請以認養取代購買！</p>
       <div class="grid grid-cols-1 gap-3 my-2 lg:grid-cols-6 sm:grid-cols-3">
         <!-- cat start -->
-        <div v-for="cat in cats" class="shadow card bg-base-100">
+        <div v-for="(cat, idx) in cats" :key="cat" class="shadow card bg-base-100">
           <figure>
             <!-- 要操作的是屬性attributes而不是文字，所以不能直接用兩個大括號 -->
             <!-- 這裡要用另一個指令叫做v-bind -->
-            <img v-bind:src="`/images/${cat.picture}`" v-bind:alt="cat.name" class="select-none" />
+            <img :src="`/images/${cat.picture}`" :alt="cat.name" class="select-none" />
           </figure>
           <div class="card-body">
             <h5 class="card-title">{{ cat.name }}</h5>
             <p>${{ cat.price }}</p>
             <div class="justify-end card-actions">
-              <button class="btn btn-primary"><i class="fas fa-cat"></i> 認養</button>
+              <!-- v-on:click 可以寫成@click -->
+              <button class="btn btn-primary" @click="addToCart(cat)">
+                <i class="fas fa-cat"></i> 認養
+              </button>
             </div>
           </div>
         </div>
@@ -69,31 +98,15 @@ fetch('/data.json')
           </thead>
           <tbody>
             <!-- item start -->
-            <tr class="text-lg">
-              <td>老大</td>
+            <tr class="text-lg" v-for="(cat, idx) in cart" :key="cat">
+              <td>{{ cat.name }}</td>
               <td>
-                <input type="number" value="1" min="1" class="input input-bordered" />
+                <input type="number" v-model="cat.qty" min="1" class="input input-bordered" />
               </td>
-              <td>$20</td>
-              <td>$20</td>
+              <td>${{ cat.price }}</td>
+              <td>${{ cat.price * cat.qty }}</td>
               <td>
-                <button class="btn btn-xs btn-primary">
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </td>
-            </tr>
-            <!-- item end -->
-
-            <!-- item start -->
-            <tr class="text-lg">
-              <td>胖胖</td>
-              <td>
-                <input type="number" value="1" min="1" class="input input-bordered" />
-              </td>
-              <td>$8.5</td>
-              <td>$8.5</td>
-              <td>
-                <button class="btn btn-xs btn-primary">
+                <button @click="removeFromCart(idx)" class="btn btn-xs btn-primary">
                   <i class="fas fa-trash-alt"></i>
                 </button>
               </td>
@@ -104,12 +117,14 @@ fetch('/data.json')
             <tr>
               <td colspan="2"></td>
               <td>總價</td>
-              <td class="font-bold">$28.50</td>
+              <td class="font-bold">${{ calSum() }}</td>
               <td></td>
             </tr>
           </tfoot>
         </table>
-        <button class="btn btn-primary"><i class="fas fa-baby-carriage"></i> 清空認養清單</button>
+        <button class="btn btn-primary" @click="clearCart()">
+          <i class="fas fa-baby-carriage"></i> 清空認養清單
+        </button>
       </section>
     </section>
   </main>
