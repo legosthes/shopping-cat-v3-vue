@@ -1,11 +1,21 @@
 <script setup>
 // ref 包起來的變數，是被vue監聽的，為了可以響應式
 // 當這個變數有改變時，他會自動去通知有用到這個變數的地方
-import { ref } from 'vue'
+// watch 可以監聽所有ref狀態什麼時候被更動
+import { ref, watch } from 'vue'
 
 // ref實際上是物件，當我要修改裡面的值，要用.value
 const cats = ref([])
-const cart = ref([])
+// 如果拿得到前面的就會拿前面的，如果拿不到就拿後面的
+const cart = ref(JSON.parse(window.localStorage.getItem('shopping-cat')) || [])
+
+watch(
+  cart,
+  function () {
+    saveCart()
+  },
+  { deep: true },
+)
 
 fetch('/data.json')
   .then((resp) => resp.json())
@@ -39,6 +49,11 @@ const calSum = function () {
 const clearCart = function () {
   cart.value = []
 }
+
+const saveCart = function () {
+  const cartStr = JSON.stringify(cart.value)
+  window.localStorage.setItem('shopping-cat', cartStr)
+}
 </script>
 
 <template>
@@ -62,9 +77,17 @@ const clearCart = function () {
 
     <section class="container px-6 py-3 mx-auto">
       <p class="px-6 py-2 bg-yellow-400 rounded-full">請以認養取代購買！</p>
+
+      <label><input type="checkbox" />僅顯示有庫存者</label>
+
       <div class="grid grid-cols-1 gap-3 my-2 lg:grid-cols-6 sm:grid-cols-3">
         <!-- cat start -->
-        <div v-for="(cat, idx) in cats" :key="cat" class="shadow card bg-base-100">
+        <div
+          v-for="(cat, idx) in cats"
+          :key="cat"
+          class="shadow card bg-base-100"
+          :class="{ 'opacity-30': cat.amount == 0 }"
+        >
           <figure>
             <!-- 要操作的是屬性attributes而不是文字，所以不能直接用兩個大括號 -->
             <!-- 這裡要用另一個指令叫做v-bind -->
@@ -73,9 +96,12 @@ const clearCart = function () {
           <div class="card-body">
             <h5 class="card-title">{{ cat.name }}</h5>
             <p>${{ cat.price }}</p>
+            <p>數量：{{ cat.amount }}</p>
             <div class="justify-end card-actions">
               <!-- v-on:click 可以寫成@click -->
-              <button class="btn btn-primary" @click="addToCart(cat)">
+              <!-- if amount >0 按鈕才會出現，而且整個tag會消失 -->
+              <!-- 如果用v-show或是改class成hidden，只是用display:none的方式藏起來 -->
+              <button v-if="cat.amount > 0" class="btn btn-primary" @click="addToCart(cat)">
                 <i class="fas fa-cat"></i> 認養
               </button>
             </div>
@@ -124,6 +150,9 @@ const clearCart = function () {
         </table>
         <button class="btn btn-primary" @click="clearCart()">
           <i class="fas fa-baby-carriage"></i> 清空認養清單
+        </button>
+        <button class="btn btn-primary mx-4" @click="saveCart()">
+          <i class="fa-solid fa-floppy-disk"></i> 暫存
         </button>
       </section>
     </section>
